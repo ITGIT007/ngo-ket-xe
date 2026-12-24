@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="e7e10048841a">
+<meta name="build" content="ecccfb58bdbf">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#81c784">
 <title>Ngõ Nhỏ Kẹt Xe – Dọn Đường Cho Xe Cứu Thương</title>
@@ -178,7 +178,7 @@
 })();
 </script>
 <canvas id="game"></canvas>
-<div id="hud" class="hidden"><div id="hudL"></div><div id="hudR"><button class="hbtn" id="btnHint" title="Gợi ý">💡</button><button class="hbtn" id="btnRe" title="Xếp lại từ đầu">↺</button><button class="hbtn" id="btnMenu" title="Menu">☰</button><button class="hbtn" id="btnMusic" title="Bật/tắt nhạc nền">🎵</button><button class="hbtn" id="btnMute" title="Âm thanh">🔊</button><button class="hbtn" id="btnFull" title="Toàn màn hình">⛶</button></div></div>
+<div id="hud" class="hidden"><div id="hudL"></div><div id="hudR"><button class="hbtn" id="btnHint" title="Gợi ý">💡</button><button class="hbtn" id="btnUndo" title="Lùi một bước">↶</button><button class="hbtn" id="btnRe" title="Xếp lại từ đầu">↺</button><button class="hbtn" id="btnMenu" title="Menu">☰</button><button class="hbtn" id="btnMusic" title="Bật/tắt nhạc nền">🎵</button><button class="hbtn" id="btnMute" title="Âm thanh">🔊</button><button class="hbtn" id="btnFull" title="Toàn màn hình">⛶</button></div></div>
 <div id="cam" class="hidden"><video id="video" playsinline muted></video><canvas id="camOverlay" width="160" height="120"></canvas><div id="camChip">…</div></div>
 <div id="toast"></div>
 <div id="screen"><div id="card"></div></div>
@@ -688,7 +688,7 @@ const GAME = {
   menu() { let c0 = 0; while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; GAME.sel = c0;
     showCard(`<h1>🚑 NGÕ NHỎ KẸT XE</h1><p class="sub">Ngõ đông nghịt xe! Trượt từng chiếc tránh ra để xe cứu thương chạy ra cửa ngõ bên phải</p>
       <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''}" data-act="lv" data-i="${i}" title="${ZONE(i)} · ít nhất ${L.opt} bước">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
-      <ul class="how"><li>Xe nằm ngang chỉ chạy <b>trái – phải</b>, xe nằm dọc chỉ chạy <b>lên – xuống</b>.</li><li>Kéo xe chắn đường tránh ra, rồi đưa 🚑 tới <b>cửa ngõ</b> bên phải.</li><li>Đi càng ít bước càng nhiều ⭐. Bí quá thì bấm 💡 để xem gợi ý.</li></ul>`); },
+      <ul class="how"><li>Xe nằm ngang chỉ chạy <b>trái – phải</b>, xe nằm dọc chỉ chạy <b>lên – xuống</b>.</li><li>Kéo xe chắn đường tránh ra, rồi đưa 🚑 tới <b>cửa ngõ</b> bên phải.</li><li>Đi càng ít bước càng nhiều ⭐. Đi nhầm thì bấm ↶ để lùi, bí quá thì bấm 💡.</li></ul>`); },
   action(act, el) { if (act === 'lv') { const i = +el.dataset.i; if (!unlocked(i)) return; GAME.sel = i; card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('cur', +d.dataset.i === i)); return; }
     if (act === 'next') { app = 'play'; hideCard(); return loadLevel(LV + 1); } if (act === 'replay') { app = 'play'; hideCard(); return loadLevel(LV); } },
   pauseExtra() { return '<button class="btn ghost" data-act="replay">↺ Xếp lại từ đầu</button>'; },
@@ -716,7 +716,8 @@ const GAME = {
   music(s, t) { const k = s % 16, bar = Math.floor(s / 16) % 4, B = [[48, 52, 55, 57], [53, 57, 60, 62], [48, 52, 55, 57], [55, 59, 62, 59]][bar], sw = k % 2 ? 0.04 : 0; if (k % 4 === 0 || k % 4 === 2) osc('triangle', mf(B[(k >> 1) % 4] - 12), t + sw, 0.25, 0.1, { dest: musicBus, lp: 600 }); if (k === 6 || k === 14) { osc('square', mf(B[2] + 12), t + sw, 0.12, 0.025, { dest: musicBus, lp: 1800 }); osc('square', mf(B[3] + 12), t + 0.14, 0.18, 0.025, { dest: musicBus, lp: 1800 }); } if (k % 4 === 2) nz(t + sw, 0.05, 0.02, { type: 'highpass', f0: 6000, dest: musicBus }); }
 };
 const _ld = loadLevel; loadLevel = function (i) { GAME._shown = 0; return _ld(i); };
-document.addEventListener('click', e => { if (e.target.id === 'btnRe' && app === 'play') { kitSfx.click(); loadLevel(LV); } });
+function undo() { if (won || drag || !hist.length) return; const [k, v] = hist.pop(), c = cars[k]; if (c.h) c.x = v; else c.y = v; moves--; sfx.drive(c.len); updHud(); }
+document.addEventListener('click', e => { if (e.target.id === 'btnUndo' && app === 'play') { if (!hist.length) toast('Chưa đi bước nào để lùi', 1500); undo(); } if (e.target.id === 'btnRe' && app === 'play') { kitSfx.click(); loadLevel(LV); } });
 window.__nk2 = { load: i => loadLevel(i), solve: solveFrom, step() { const p = solveFrom(); if (!p) return 'x'; const nx = p[0]; cars.forEach((c, k) => { const v = nx[k]; if ((c.h ? c.x : c.y) !== v) { if (c.h) c.x = v; else c.y = v; moves++; if (k === 0 && c.x === N - 2) { won = true; exitT = 0.001; } } }); return p.length; }, get s() { return { moves, won, opt: lv.opt, n: cars.length }; } };
 
 boot();
