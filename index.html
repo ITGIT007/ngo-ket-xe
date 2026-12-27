@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="2dfdf8296cf9">
+<meta name="build" content="7a09ef741eaf">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#81c784">
 <title>Ngõ Nhỏ Kẹt Xe – 60 Ngõ Dọn Đường Cho Xe Cứu Hoả</title>
@@ -165,6 +165,32 @@
   window.apfShowUpdate = showUpd;
   addEventListener('load', () => setTimeout(check, 2500));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+
+  /* ---- Thanh nút trong game: luôn gọn trên một dòng ----
+     Chật thì ẩn chữ trước (chỉ giữ hình và số), rồi mới thu nhỏ. Mỗi ô có title để rê chuột vẫn đọc được. */
+  function hudFit() {
+    const hud = document.getElementById('hud'); if (!hud || hud.classList.contains('hf')) return; hud.classList.add('hf');
+    const st = document.createElement('style'); st.textContent = `
+  #hud.hf { flex-wrap: nowrap !important; align-items: center !important; gap: 6px !important; }
+  #hud.hf > div { flex-wrap: nowrap !important; width: auto !important; order: 0 !important; min-width: 0; flex: 0 1 auto; }
+  #hud.hf > div:last-child { flex: 0 0 auto; margin-left: auto; }
+  @media (max-width: 640px) { #hud.hf #btnMusic, #hud.hf #btnMute, #hud.hf #btnFull, #hud.hf #btnFs { display: none !important; } }
+  #hud.hf .pill { flex: 0 0 auto; } #hud.hf .hbtn { flex: 0 0 auto; white-space: nowrap; }
+  #hud.hf[data-l="1"] .pill:not(:first-child) .hw, #hud.hf[data-l="2"] .hw, #hud.hf[data-l="3"] .hw, #hud.hf[data-l="4"] .hw { display: none; }
+  #hud.hf[data-l="3"], #hud.hf[data-l="4"] { gap: 4px !important; padding-left: 6px; padding-right: 6px; } #hud.hf[data-l="3"] > div, #hud.hf[data-l="4"] > div { gap: 3px !important; }
+  #hud.hf[data-l="3"] .pill, #hud.hf[data-l="4"] .pill { font-size: 13px !important; padding: 1px 6px !important; } #hud.hf[data-l="3"] .hbtn, #hud.hf[data-l="4"] .hbtn { min-width: 32px !important; padding: 0 5px !important; }
+  #hud.hf[data-l="4"] .pill { font-size: 12px !important; padding: 1px 5px !important; flex: 0 1 auto; min-width: 26px; overflow: hidden; text-overflow: ellipsis; }`;
+    document.head.appendChild(st);
+    const EMO = /\p{Extended_Pictographic}|[↶↺▶★◀]/u, LET = /[\p{L}][\p{L}\s.,:-]*/gu; let lv = 0, key = '';
+    const wrap = el => { if (!EMO.test(el.textContent) && !el.querySelector('svg,img,canvas')) return; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), T = []; let n; while ((n = w.nextNode())) if (!n.parentElement.closest('.hw, b, svg') && /\p{L}/u.test(n.data)) T.push(n);
+      if (!T.length) return; if (!el.title) el.title = el.textContent.trim();
+      for (const t of T) { const f = document.createDocumentFragment(); let i = 0; for (const m of t.data.matchAll(LET)) { if (m.index > i) f.append(t.data.slice(i, m.index)); const s = document.createElement('span'); s.className = 'hw'; s.textContent = m[0]; f.append(s); i = m.index + m[0].length; } if (i < t.data.length) f.append(t.data.slice(i)); t.replaceWith(f); } };
+    const over = () => { if (hud.scrollWidth > hud.clientWidth + 1) return true; const k = [...hud.children].filter(d => d.offsetWidth); for (let i = 0; i < k.length; i++) { if (k[i].scrollWidth > k[i].clientWidth + 1) return true; if (i && k[i].getBoundingClientRect().left < k[i - 1].getBoundingClientRect().right + 2) return true; } return false; };
+    const fit = () => { if (hud.clientWidth) { hud.querySelectorAll('.pill, .hbtn').forEach(wrap); const k = innerWidth + '|' + [...hud.querySelectorAll('.pill, .hbtn')].filter(p => p.offsetWidth).length; if (k !== key) { key = k; lv = 0; } hud.dataset.l = lv; while (lv < 4 && over()) hud.dataset.l = ++lv; } mo.takeRecords(); };
+    const mo = new MutationObserver(fit); mo.observe(hud, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+    const again = () => { key = ''; fit(); }; addEventListener('resize', again); if (document.fonts && document.fonts.ready) document.fonts.ready.then(again); fit();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hudFit); else hudFit();
 
   /* ---- Rung nhẹ (điện thoại Android) ---- */
   window.apfVibe = p => { try { if (localStorage.getItem('apf_vibe') !== '0' && navigator.vibrate) navigator.vibrate(p); } catch (e) { } };
@@ -407,7 +433,7 @@ const keys = {}; window.addEventListener('keydown', e => { keys[e.key] = 1; if (
 /* ---------- màn hình, bảng xếp hạng ---------- */
 const screenEl = $('screen'), card = $('card');
 let autoT = null; function stopAuto(keep) { clearInterval(autoT); autoT = null; const nx = card.querySelector('[data-act=next] .autoN'); if (nx && !keep) nx.textContent = ''; }
-function armAuto() { const nx = card.querySelector('[data-act=next]'); if (!nx || opts.autoNext === false) return; const sp = document.createElement('small'); sp.className = 'autoN'; sp.style.cssText = 'opacity:.8;margin-left:6px;font-weight:600'; nx.appendChild(sp); let n = GAME.autoNextSec || 6;
+function armAuto() { const nx = card.querySelector('[data-act=next]'); if (!nx || opts.autoNext === false) return; const sp = document.createElement('small'); sp.className = 'autoN'; sp.style.cssText = 'opacity:.8;margin-left:6px;font-weight:600'; nx.appendChild(sp); let n = 3;
   const tick = () => { sp.textContent = `(tự qua sau ${n}s)`; if (n-- <= 0) { stopAuto(); if (!screenEl.classList.contains('hidden') && card.contains(nx)) nx.click(); } }; tick(); autoT = setInterval(tick, 1000);
   const cancel = e => { if (nx.contains(e.target)) return; stopAuto(); }; card.addEventListener('pointerdown', cancel, { once: true }); card.addEventListener('input', cancel, { once: true }); card.addEventListener('keydown', cancel, { once: true }); }
 function tidyCard() {
@@ -422,7 +448,7 @@ let toastT = null; function toast(html, ms) { const el = $('toast'); if (window.
 const toastNear = (x, y, pad) => { const el = $('toast'); if (!el.classList.contains('show')) return false; const r = el.getBoundingClientRect(); return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; };
 setInterval(() => { const el = $('toast'); if (el.classList.contains('show')) el.classList.toggle('dim', toastNear(ptr.x, ptr.y, 36)); }, 80);
 addEventListener('pointerdown', e => { if (toastNear(e.clientX, e.clientY, 0)) { clearTimeout(toastT); $('toast').classList.remove('show'); } }, true);
-function setHud(html) { $('hudL').innerHTML = html; }
+let hudS = ''; function setHud(html) { if (html === hudS && $('hudL').childElementCount) return; hudS = html; $('hudL').innerHTML = html; }
 function hudBottom(d) { const e = $('hud'), r = e && e.getBoundingClientRect(); return r && r.height ? r.bottom + (d == null ? 6 : d) : 60 * U; }
 let hudH0 = 0; if (window.ResizeObserver) new ResizeObserver(() => { const h = $('hud').getBoundingClientRect().height; if (Math.abs(h - hudH0) > 2) { hudH0 = h; document.documentElement.style.setProperty('--hudh', Math.round($('hud').getBoundingClientRect().bottom) + 'px'); if (app === 'play' && GAME.resize) GAME.resize(); } }).observe($('hud'));
 /* ---- Sao cho trang chủ + gợi ý 💡 dùng chung ---- */
@@ -736,13 +762,13 @@ function dress(L, i) { // chọn kiểu xe, màu xe cố định theo từng ng�
 
 function loadLevel(i) {
   LV = i; lv = LEVELS[i]; const ch = Math.floor(i / 10); if (ch !== chapOf || !GAME._amb) { chapOf = ch; GAME.amb = CHAP[ch].amb; if (GAME._amb && window.FX) FX.amb(GAME.amb); GAME._amb = 1; }
-  sfx.engStop(); if (window.FX) FX.handStop(); $('toast').classList.remove('show'); cars = dress(lv.L, i); moves = 0; won = false; drag = null; parts = []; exitT = 0; hist = []; swOpen = 0; ph = 0; gateA = 0; shake = 0; GAME._shown = 0; GAME._red = 0; startT = performance.now(); layout(); updHud(); intro(); }
+  sfx.engStop(); if (window.FX) FX.handStop(); $('toast').classList.remove('show'); run = null; cars = dress(lv.L, i); moves = 0; won = false; drag = null; parts = []; exitT = 0; hist = []; swOpen = 0; ph = 0; gateA = 0; shake = 0; GAME._shown = 0; GAME._red = 0; startT = performance.now(); layout(); updHud(); intro(); }
 const posOf = () => cars.map(c => c.h ? c.x : c.y);
 function solveFrom() { return solveLv(lv.L, posOf(), swOpen, ph); }
 
 /* ---------------- lời giải thích luật, hiện đúng lần đầu gặp ---------------- */
 const RULES = [
-  ['base', () => LV === 0, 'Kéo xe mở đường', () => ['fire2'], 'Kéo <b>xe cứu hoả</b> sang phải để ra khỏi ngõ. Mỗi xe chỉ chạy <b>dọc theo thân xe</b>: xe nằm ngang chạy trái, phải; xe nằm dọc chạy lên, xuống.'],
+  ['base', () => LV === 0, 'Kéo xe mở đường', () => ['fire2'], 'Chạm vào xe là xe bóp còi rồi chạy. Đưa <b>xe cứu hoả</b> sang phải để ra khỏi ngõ. Mỗi xe chỉ chạy <b>dọc theo thân xe</b>: xe nằm ngang chạy trái, phải; xe nằm dọc chạy lên, xuống.'],
   ['moto', L => L.cars.some(c => c.len === 1), 'Xe máy nhỏ xíu', () => ['moto'], 'Xe máy chỉ chiếm <b>một ô</b> nên luồn được vào chỗ hẹp. Nó vẫn chỉ chạy <b>dọc theo hướng đầu xe</b>.'],
   ['wall', L => L.walls.length, 'Rào chắn', () => ['wall'], 'Đường đang sửa! Ô có <b>rào chắn</b> đứng yên mãi, không xe nào đi qua được.'],
   ['gate', L => L.gates.length, 'Nút bấm và thanh chắn', () => ['sw', 'gate'], 'Đèn đỏ, <b>thanh chắn</b> đang hạ. Cho một xe bất kỳ chạy lên <b>nút vàng</b>: đèn chuyển xanh, thanh chắn mở luôn đến hết ngõ.'],
@@ -750,7 +776,7 @@ const RULES = [
   ['light', L => L.lights.length, 'Đèn giao thông', () => ['red', 'green'], 'Đèn <b>đổi màu sau mỗi bước đi</b>. Đèn đỏ thì không xe nào được chạy vào ô đó, đèn xanh thì chạy bình thường. Xe đang đứng trong ô vẫn chạy ra được.'],
   ['fire', L => L.cars[0].len === 3, 'Xe thang cứu hoả cần ra', () => ['fire'], 'Lần này <b>xe thang cứu hoả</b> cần ra khỏi ngõ. Xe dài <b>ba ô</b> nên phải dọn chỗ rộng hơn.']
 ];
-function intro() { const L = lv.L, r = RULES.filter(q => !prog.seen[q[0]] && q[1](L)); if (!r.length || app !== 'play') return; r.forEach(q => { prog.seen[q[0]] = 1; }); saveLS('nnkx_prog', prog); if (r.length === 1 && r[0][0] === 'base') { toast('🚒 Kéo xe cứu hoả sang phải để ra khỏi ngõ!', 4500); return; }
+function intro() { const L = lv.L, r = RULES.filter(q => !prog.seen[q[0]] && q[1](L)); if (!r.length || app !== 'play') return; r.forEach(q => { prog.seen[q[0]] = 1; }); saveLS('nnkx_prog', prog); if (r.length === 1 && r[0][0] === 'base') { toast('🚒 Chạm vào xe cứu hoả để xe chạy ra khỏi ngõ!', 4500); return; }
   app = 'pause'; showCard(`<h2>${r.length > 1 ? 'Điều mới trong ngõ này' : r[0][2]}</h2>${r.map(q => `<div class="rule"><span>${q[3]().map(k => `<img alt="" src="${ruleImg(k)}">`).join('')}</span><p>${r.length > 1 ? `<b>${q[2]}.</b> ` : ''}${q[4]}</p></div>`).join('')}<div class="row"><button class="btn" data-act="resume">👍 Em hiểu rồi</button></div>`); }
 function ruleImg(k) { const z = 84, cv = mkCanvas(z * 2, z * 2), g = cv.getContext('2d'); g.scale(2, 2); g.fillStyle = '#6a6d72'; roundRect(g, 0, 0, z, z, 12); g.fill(); g.save(); g.beginPath(); roundRect(g, 0, 0, z, z, 12); g.clip();
   if (k === 'fire2' || k === 'fire') { g.translate(z / 2, z / 2); g.rotate(-0.5); paintCar(g, 'fire', 74, k === 'fire' ? 24 : 33, 0); } else if (k === 'moto') { g.translate(z / 2, z / 2); g.rotate(-Math.PI / 2); paintCar(g, 'moto', 70, 60, 1); }
@@ -780,18 +806,24 @@ function carAt(x, y) { let best = null, bd = S * 0.45; for (const c of cars) { c
 function range(c) { const L = lv.L, p = posOf(), g = gridOf(L, p, new Int8Array(36)), v0 = p[c.k], R = { lo: v0, hi: v0, a: null, b: null };
   for (const s of [-1, 1]) { let v = v0; for (;;) { const nv = v + s, lead = s < 0 ? nv : nv + c.len - 1; let blk = null; if (lead < 0 || lead >= N) blk = { t: 'edge' }; else { const q = c.h ? c.y * N + lead : lead * N + c.x; if (g[q] !== -1) blk = { t: 'car', c: cars[g[q]] }; else if (solidAt(L, q, swOpen, ph)) blk = { t: L.wall[q] ? 'wall' : L.gate[q] ? 'gate' : 'light' }; } if (blk) { if (s < 0) R.a = blk; else R.b = blk; break; } v = nv; } if (s < 0) R.lo = v; else R.hi = v; }
   R.outR = c.k === 0 && R.hi === N - c.len; R.outL = c.k === 0 && L.left && R.lo === 0; return R; }
-function down(x, y) { if (app !== 'play' || won) return; if (drag) up(); const c = carAt(x, y); if (!c) return; if (c.h) c.px = c.x; else c.py = c.y; drag = { c, sx: x, sy: y, s0: c.h ? c.x : c.y, v: c.h ? c.x : c.y, bump: 0, r: range(c) }; sfx.pick(c); sfx.engStart(c); for (let k = 0; k < 4; k++) puff(c, 0.8); }
-function move(x, y) { if (!drag) return; const c = drag.c, r = drag.r, d = drag.s0 + (c.h ? (x - drag.sx) : (y - drag.sy)) / S, v = clamp(d, r.lo - (r.outL ? 0.7 : 0), r.hi + (r.outR ? 0.7 : 0)); c.sd = Math.max(c.sd, Math.min(1, Math.abs(v - (c.h ? c.px : c.py)) * 6)); if (c.h) c.px = v; else c.py = v; drag.v = v;
+// chạm một cái: xe bóp còi, rồ ga rồi tự chạy hết đoạn đường trống; chạm nửa đầu xe thì tiến, nửa đuôi thì lùi
+let run = null;
+function tapRun(c, r, x, y) { const cx = OX + (c.x + (c.h ? c.len / 2 : 0.5)) * S, cy = OY + (c.y + (c.h ? 0.5 : c.len / 2)) * S, v0 = c.h ? c.x : c.y, face = c.h ? c.f : -c.f, off = (c.h ? x - cx : y - cy) * face; let s = off < -S * 0.12 * c.len ? -face : face; const end = q => q > 0 ? r.hi : r.lo; if (end(s) === v0) s = -s;
+  if (end(s) === v0) { bump(c, r.b && face > 0 ? r.b : r.a || r.b, face); return; } run = { c, to: end(s), s, sp: 0, t: 0 }; sfx.engStart(c); }
+function stepRun(dt) { const c = run.c; run.t += dt; run.sp = Math.min(11, run.sp + dt * 17); const p = (c.h ? c.px : c.py) + run.s * run.sp * dt; c.sd = 1; if ((run.to - p) * run.s <= 0 || run.t > 2) endRun(); else if (c.h) c.px = p; else c.py = p; }
+function endRun() { const { c, to } = run; run = null; if (c.h) c.px = to; else c.py = to; sfx.engStop(); commit(c, to); }
+function down(x, y) { if (run) endRun(); if (app !== 'play' || won) return; if (drag) up(); const c = carAt(x, y); if (!c) return; if (c.h) c.px = c.x; else c.py = c.y; drag = { c, sx: x, sy: y, s0: c.h ? c.x : c.y, v: c.h ? c.x : c.y, bump: 0, r: range(c), far: 0 }; sfx.pick(c); sfx.engStart(c); for (let k = 0; k < 4; k++) puff(c, 0.8); }
+function move(x, y) { if (!drag) return; drag.far = Math.max(drag.far, Math.hypot(x - drag.sx, y - drag.sy)); const c = drag.c, r = drag.r, d = drag.s0 + (c.h ? (x - drag.sx) : (y - drag.sy)) / S, v = clamp(d, r.lo - (r.outL ? 0.7 : 0), r.hi + (r.outR ? 0.7 : 0)); c.sd = Math.max(c.sd, Math.min(1, Math.abs(v - (c.h ? c.px : c.py)) * 6)); if (c.h) c.px = v; else c.py = v; drag.v = v;
   if (v > r.hi + 0.35 || v < r.lo - 0.35) return up();
   const side = d < r.lo - 0.16 ? -1 : d > r.hi + 0.16 ? 1 : 0; if (side && drag.bump !== side && !(side < 0 ? r.outL : r.outR)) { drag.bump = side; bump(c, side < 0 ? r.a : r.b, side); } else if (!side && d > r.lo + 0.1 && d < r.hi - 0.1) drag.bump = 0; }
 function bump(c, b, s) { c.sh = 1; c.bd = s; sfx.bump(b.t, c); if (window.apfVibe) apfVibe(18); if (b.c) { b.c.sh = 1; b.c.bd = s; setTimeout(() => sfx.horn(b.c), 130); } const lx = c.h ? (s > 0 ? c.px + c.len : c.px) : c.x + 0.5, ly = c.h ? c.y + 0.5 : (s > 0 ? c.py + c.len : c.py); for (let k = 0; k < 5; k++) parts.push({ k: 'dust', x: OX + lx * S, y: OY + ly * S, vx: rand(-50, 50) * U, vy: rand(-50, 50) * U, life: 0.4, m: 0.4, r: S * 0.05 });
   if (b.t === 'light' && !GAME._red) { GAME._red = 1; toast('🚦 Đèn đỏ! Đi một bước khác thì đèn sẽ đổi sang xanh.', 3500); } else if (b.t === 'gate' && !GAME._red) { GAME._red = 1; toast('🚧 Thanh chắn đang hạ. Cho một xe chạy lên nút vàng để mở.', 3500); } }
-function up() { if (!drag) return; const c = drag.c, r = drag.r, v = clamp(Math.round(drag.v), r.lo, r.hi), s0 = drag.s0; drag = null; sfx.engStop(); if (v === s0) return; commit(c, v); }
+function up() { if (!drag) return; const c = drag.c, r = drag.r, v = clamp(Math.round(drag.v), r.lo, r.hi), s0 = drag.s0, tap = drag.far < Math.max(9, S * 0.16), sx = drag.sx, sy = drag.sy; drag = null; if (tap && app === 'play') return tapRun(c, r, sx, sy); sfx.engStop(); if (v === s0) return; commit(c, v); }
 function commit(c, v) { const L = lv.L, s0 = c.h ? c.x : c.y; hist.push({ k: c.k, v: s0, open: swOpen, ph }); let hit = false; for (let q = Math.min(s0, v); q < Math.max(s0, v) + c.len; q++) { if (q >= s0 && q < s0 + c.len) continue; if (L.sw[c.h ? c.y * N + q : q * N + c.x]) hit = true; }
   if (c.h) c.x = v; else c.y = v; moves++; if (L.lights.length) { ph = 1 - ph; sfx.lamp(ph); } if (hit && !swOpen) { swOpen = 1; sfx.gate(); toast('✅ Đèn xanh rồi, thanh chắn đã mở!', 2500); }
   sfx.stop(c); if (window.FX) FX.progress(Math.min(moves, 14)); updHud();
   if (c.k === 0 && atGoal(L, v)) { won = true; exitDir = v === N - c.len ? 1 : -1; exitT = 0.001; sfx.siren(); sfx.drive(c); setTimeout(() => sfx.cheer(), 350); } }
-function undo() { if (won || drag || !hist.length) return; const h = hist.pop(), c = cars[h.k]; if (c.h) c.x = h.v; else c.y = h.v; swOpen = h.open; ph = h.ph; moves--; sfx.stop(c); updHud(); }
+function undo() { if (run) endRun(); if (won || drag || !hist.length) return; const h = hist.pop(), c = cars[h.k]; if (c.h) c.x = h.v; else c.y = h.v; swOpen = h.open; ph = h.ph; moves--; sfx.stop(c); updHud(); }
 
 /* ---------------- vẽ xe nhìn từ trên xuống (mũi xe hướng sang phải), nướng sẵn thành ảnh ---------------- */
 function metal(g, h, col) { const m = g.createLinearGradient(0, -h / 2, 0, h / 2); m.addColorStop(0, shadeHex(col, -0.38)); m.addColorStop(0.12, shadeHex(col, 0.12)); m.addColorStop(0.3, shadeHex(col, 0.42)); m.addColorStop(0.5, col); m.addColorStop(0.86, shadeHex(col, -0.12)); m.addColorStop(1, shadeHex(col, -0.5)); return m; }
@@ -1016,7 +1048,7 @@ function engBuf(k) { if (ENGB[k]) return ENGB[k];
   for (let i = 0; i < cnt; i++) { const s0 = Math.round(i * per + rand(-0.035, 0.035) * per), a = cy[i % E.cyl] * rand(0.88, 1.08), L = Math.round(sr * 0.11); let lp = 0; for (let j = 0; j < L; j++) { const t = j / sr, at = Math.min(1, j / 14); let v = 0; for (const [f, g, dc] of E.m) v += Math.sin(TAU * f * t * (1 + 0.25 * Math.exp(-t / 0.006))) * g * Math.exp(-t / dc); lp += (Math.random() * 2 - 1 - lp) * E.nl; v += lp * E.n * Math.exp(-t / E.nd); d[((s0 + j) % n + n) % n] += v * at * a; } }
   let q = 0; for (let i = 0; i < n; i++) q += d[i] * d[i]; q = 0.2 / Math.sqrt(q / n); for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] * q * 1.3) / 1.1; return ENGB[k] = b; }
 const sfx = {
-  pick(c) { if (!ok()) return; const t = AC.currentTime; nz(t, 0.05, 0.06, { type: 'bandpass', f0: 1500, q: 2 }); if (c.kind === 'cyclo') sfx.horn(c); else if (Math.random() < 0.3 && c.k) sfx.horn(c); },
+  pick(c) { if (!ok()) return; const t = AC.currentTime; nz(t, 0.05, 0.06, { type: 'bandpass', f0: 1500, q: 2 }); sfx.horn(c); if (c.k === 0) { osc('triangle', 560, t + 0.3, 0.5, 0.06, { slide: 1100, attack: 0.05, hold: 0.4, lp: 2800, rev: 0.2 }); osc('triangle', 1100, t + 0.78, 0.5, 0.06, { slide: 560, attack: 0.03, hold: 0.38, lp: 2800, rev: 0.2 }); } },
   horn(c) { if (!ok()) return; const t = AC.currentTime, H2 = (f, a, d, v) => { osc('sawtooth', f, t + a, d, v, { attack: 0.012, hold: d * 0.8, lp: 2400 }); osc('square', f * 1.26, t + a, d, v * 0.5, { attack: 0.012, hold: d * 0.8, lp: 1900 }); };
     if (c.kind === 'cyclo') { for (const a of [0, 0.13, 0.26]) modal(t + a, 2150, 0.09, MAT.metal, 0.5, sfxBus, { rev: 0.2 }); } else if (c.kind === 'moto' || c.kind === 'gac') { H2(620, 0, 0.09, 0.035); H2(620, 0.14, 0.11, 0.035); } else if (c.len === 3 || c.kind === 'fire') { H2(185, 0, 0.42, 0.06); H2(233, 0, 0.42, 0.04); } else { const f = 370 + (c.vr % 4) * 28; H2(f, 0, 0.1, 0.04); H2(f, 0.15, 0.16, 0.04); } },
   // tiếng máy thật: ghép từng nhịp nổ của xi-lanh thành mẫu âm, đạp ga thì phát nhanh và sáng hơn
@@ -1073,7 +1105,7 @@ const GAME = {
     showCard(`<h1>🚒 NGÕ NHỎ KẸT XE</h1><p class="sub">Ngõ đông nghịt xe! Trượt từng chiếc tránh ra để xe cứu hoả chạy ra cửa ngõ.</p>
       <div class="chs">${CHAP.map((c, i) => `<button data-act="chap" data-i="${i}" class="${i === chap ? 'on' : ''}">${c.e}<small>${c.n}</small></button>`).join('')}</div>
       <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''} ${Math.floor(i / 10) === chap ? '' : 'hide'}" data-act="lv" data-i="${i}" title="Ít nhất ${L.opt} bước">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
-      <ul class="how"><li>Xe nằm ngang chỉ chạy <b>trái, phải</b>; xe nằm dọc chỉ chạy <b>lên, xuống</b>.</li><li>Kéo xe chắn đường tránh ra, rồi đưa 🚒 tới <b>cửa ngõ</b>.</li><li>Có ngõ đặt 🚧 rào chắn, nút mở thanh chắn, hai lối ra, hoặc 🚦 đèn đổi màu sau mỗi bước.</li><li>Đi càng ít bước càng nhiều ⭐. Đi nhầm thì bấm ↶ để lùi, bí quá thì bấm 💡.</li></ul>`); },
+      <ul class="how"><li>Xe nằm ngang chỉ chạy <b>trái, phải</b>; xe nằm dọc chỉ chạy <b>lên, xuống</b>.</li><li><b>Chạm</b> vào xe: xe bóp còi rồi tự chạy (chạm đầu xe thì tiến, chạm đuôi xe thì lùi). Muốn dừng giữa đường thì <b>kéo</b> xe.</li><li>Cho xe chắn đường tránh ra, rồi đưa 🚒 tới <b>cửa ngõ</b>.</li><li>Có ngõ đặt 🚧 rào chắn, nút mở thanh chắn, hai lối ra, hoặc 🚦 đèn đổi màu sau mỗi bước.</li><li>Đi càng ít bước càng nhiều ⭐. Đi nhầm thì bấm ↶ để lùi, bí quá thì bấm 💡.</li></ul>`); },
   action(act, el) { if (act === 'chap') { const ch = +el.dataset.i; card.querySelectorAll('.chs button').forEach((b, i) => b.classList.toggle('on', i === ch)); card.querySelectorAll('.lv div').forEach((d, i) => d.classList.toggle('hide', Math.floor(i / 10) !== ch)); backdrop(ch * 10 + 4); return; }
     if (act === 'lv') { const i = +el.dataset.i; if (!unlocked(i)) return; GAME.sel = i; card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('cur', +d.dataset.i === i)); return; }
     if (act === 'next') { app = 'play'; hideCard(); return loadLevel(LV + 1); } if (act === 'replay') { app = 'play'; hideCard(); return loadLevel(LV); } },
@@ -1081,7 +1113,8 @@ const GAME = {
   start() { GAME._amb = 0; loadLevel(GAME.sel || 0); }, resize() { layout(); }, down, move, up,
   update(dt) {
     if (!lv) return; if (drag && app !== 'play') up(); let sp = 0;
-    for (const c of cars) { if (!drag || drag.c !== c) { const k = Math.min(1, dt * 16); if (c.h) c.px += (c.x - c.px) * k; else c.py += (c.y - c.py) * k; } if (c.sh > 0) c.sh = Math.max(0, c.sh - dt * 3.2); c.sd = Math.max(0, c.sd - dt * 5); }
+    for (const c of cars) { if ((!drag || drag.c !== c) && !(run && run.c === c)) { const k = Math.min(1, dt * 16); if (c.h) c.px += (c.x - c.px) * k; else c.py += (c.y - c.py) * k; } if (c.sh > 0) c.sh = Math.max(0, c.sh - dt * 3.2); c.sd = Math.max(0, c.sd - dt * 5); }
+    if (run && app === 'play') { const c = run.c; sfx.engRun(1, dt); if (Math.random() < dt * 40) puff(c, 1); stepRun(dt); }
     if (drag) { const c = drag.c; sp = c.sd; sfx.engRun(sp, dt); if (Math.random() < dt * (10 + sp * 30)) puff(c, Math.max(sp, engN ? engN.blip : 0)); }
     if (app === 'play' && !won && !(drag && drag.c.k === 0) && Math.random() < dt * 2.2) puff(cars[0], 0);
     gateA += ((swOpen ? 1 : 0) - gateA) * Math.min(1, dt * 7);
