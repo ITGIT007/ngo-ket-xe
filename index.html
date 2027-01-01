@@ -2,11 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="0754269c8d0e">
+<meta name="build" content="a57a4dd37690">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#81c784">
 <title>Ngõ Nhỏ Kẹt Xe – 60 Ngõ Dọn Đường Cho Xe Cứu Hoả</title>
-<meta name="description" content="Game trí tuệ: trượt từng chiếc xe dọc theo hướng của nó để mở đường cho xe cứu hoả ra khỏi ngõ. 60 ngõ qua 6 khu phố, có rào chắn, nút mở thanh chắn, hai lối ra và đèn giao thông. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
+<meta name="description" content="Game trí tuệ: trượt từng chiếc xe dọc theo hướng đầu xe để mở đường cho xe cứu hoả ra khỏi ngõ. 60 ngõ qua 6 khu phố, có rào chắn, nút mở thanh chắn, hai lối ra và đèn giao thông. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
@@ -218,12 +218,16 @@
     'nha-khoa-hoc-nhi': ['#c6efe2', '🔬', '', 50, 66, 54, '🧪', 'tilt', 90, 72, 34],
     'pho-den-ghi-nho': ['#ffd2a1', '🏮', 'blink', 38, 58, 42, '🏮', 'swing', 80, 66, 48],
     'que-diem': ['#ffe3b0', '🔥', 'pulse', 78, 44, 34, '🧮', '', 50, 80, 42],
+    'che-tao-robot': ['#33475f', '🤖', 'hop', 54, 72, 54, '🔧', 'blink', 94, 38, 28],
     'robot-lap-trinh': ['#cfe0ea', '🤖', 'hop', 54, 72, 54, '⚡', 'blink', 94, 38, 28],
     'rubik-cua-be': ['#ffe0b0', '🧩', 'spin', 60, 62, 54, '✨', 'blink', 92, 34, 26],
     'tham-tu-vuon-thu': ['#d8ecb4', '🦁', '', 50, 74, 50, '🔎', 'drive', 74, 44, 38],
     'thanh-pho-nho': ['#bfe6ff', '🏙️', '', 60, 66, 60, '🚕', 'drive', 60, 96, 24],
     'theu-mot-net': ['#ffd0d8', '🧵', 'tilt', 48, 72, 46, '🪡', 'chop', 84, 46, 38],
     'tho-moc-nhi': ['#f0d0a0', '🪵', '', 56, 82, 46, '🪚', 'drive', 60, 50, 42],
+    'co-ganh': ['#f3cf9a', '♟️', 'hop', 50, 68, 54, '🏮', 'swing', 90, 40, 30],
+    'do-qua-song': ['#aee0ea', '🛶', 'tilt', 60, 82, 54, '🐐', 'hop', 60, 42, 34],
+    'day-thoc-vao-kho': ['#d9ecae', '🧑‍🌾', 'drive', 42, 66, 46, '🌾', 'tilt', 84, 72, 40],
     'tranh-bo-ruong': ['#d4ecaa', '🌾', 'tilt', 48, 68, 54, '🐲', 'hop', 86, 76, 38],
     'tuan-tra-an-toan': ['#ffe39c', '🦺', '', 52, 72, 52, '🔦', 'swing', 90, 50, 34],
     'vuon-rau': ['#cfeeb0', '🥕', 'hop', 44, 72, 44, '🥬', 'tilt', 82, 74, 42],
@@ -938,7 +942,7 @@ function solveFrom() { return solveLv(lv.L, posOf(), swOpen, ph); }
 /* ---------------- lời giải thích luật, hiện đúng lần đầu gặp ---------------- */
 const RULES = [
   ['base', () => LV === 0, 'Kéo xe mở đường', () => ['fire2'], 'Chạm vào xe là xe bóp còi rồi chạy. Đưa <b>xe cứu hoả</b> sang phải để ra khỏi ngõ. Mỗi xe chỉ chạy <b>dọc theo thân xe</b>: xe nằm ngang chạy trái, phải; xe nằm dọc chạy lên, xuống.'],
-  ['moto', L => L.cars.some(c => c.len === 1), 'Xe máy nhỏ xíu', () => ['moto'], 'Xe máy chỉ chiếm <b>một ô</b> nên luồn được vào chỗ hẹp. Nó vẫn chỉ chạy <b>dọc theo hướng đầu xe</b>.'],
+  ['moto', L => L.cars.some(c => c.len === 1), 'Xe máy nhỏ xíu', () => ['moto'], 'Xe máy chỉ chiếm <b>một ô</b> nên luồn được vào chỗ hẹp. Xe máy vẫn chỉ chạy <b>dọc theo hướng đầu xe</b>.'],
   ['wall', L => L.walls.length, 'Rào chắn', () => ['wall'], 'Đường đang sửa! Ô có <b>rào chắn</b> đứng yên mãi, không xe nào đi qua được.'],
   ['gate', L => L.gates.length, 'Nút bấm và thanh chắn', () => ['sw', 'gate'], 'Đèn đỏ, <b>thanh chắn</b> đang hạ. Cho một xe bất kỳ chạy lên <b>nút vàng</b>: đèn chuyển xanh, thanh chắn mở luôn đến hết ngõ.'],
   ['left', L => L.left, 'Ngõ có hai lối ra', () => ['two'], 'Ngõ này thông cả <b>hai đầu</b>. Xe ra cửa bên trái hay bên phải đều được, hãy chọn đường ngắn hơn!'],
@@ -1269,7 +1273,7 @@ const GAME = { chOf: i => Math.floor(i / 10),
     const cen = (x, y) => [OX + (x + (c.h ? c.len / 2 : 0.5)) * S, OY + (y + (c.h ? 0.5 : c.len / 2)) * S], s0 = c.h ? c.x : c.y, dir = c.h ? (v > s0 ? 'sang phải' : 'sang trái') : (v > s0 ? 'xuống' : 'lên');
     return [{ from: () => cen(c.x, c.y), to: () => cen(c.h ? v : c.x, c.h ? c.y : v), kind: 'drag', text: `💡 Còn ít nhất ${path.length} bước. Kéo ${i === 0 ? tName() : NAMES[c.kind]} ${dir} ${Math.abs(v - s0)} ô nhé!` }]; },
   tutorial() { const h = GAME.hint(); return typeof h === 'object' ? h : []; },
-  nudge() { const L = lv.L; if (L.gates.length && !swOpen) return 'Xe nào chạy lên được nút vàng để mở thanh chắn nhỉ?'; if (L.lights.length) return 'Đếm xem mấy bước nữa thì đèn xanh nhé!'; return `Xe nào đang chắn đường ${tName()}? Nó cần chỗ trống ở đâu để tránh?`; },
+  nudge() { const L = lv.L; if (L.gates.length && !swOpen) return 'Xe nào chạy lên được nút vàng để mở thanh chắn nhỉ?'; if (L.lights.length) return 'Đếm xem mấy bước nữa thì đèn xanh nhé!'; return `Xe nào đang chắn đường ${tName()}? Xe đó cần chỗ trống ở đâu để tránh?`; },
   menu() { let c0 = 0; while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; GAME.sel = c0; const chap = Math.floor(c0 / 10); backdrop(c0);
     showCard(`<h1>🚒 NGÕ NHỎ KẸT XE</h1><p class="sub">Ngõ đông nghịt xe! Trượt từng chiếc tránh ra để xe cứu hoả chạy ra cửa ngõ.</p>
       <div class="chs">${CHAP.map((c, i) => `<button data-act="chap" data-i="${i}" class="${i === chap ? 'on' : ''}">${c.e}<small>${c.n}</small></button>`).join('')}</div>
